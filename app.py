@@ -98,7 +98,7 @@ def make_preview(req: Req, request: Request):
     try:
         post = preview.build(req.url.strip())
     except Exception as e:
-        print("önizleme hatası:", type(e).__name__)
+        print("önizleme hatası:", type(e).__name__, getattr(e, "code", ""))
         raise HTTPException(502, "Önizleme alınamadı. Gönderi gizli veya silinmiş olabilir.")
     pid = uuid.uuid4().hex
     posts[pid] = {**post, "time": time.time()}

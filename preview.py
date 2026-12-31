@@ -1,5 +1,5 @@
 """Önizleme: gönderideki medyayı indirmeden listeler."""
-import html, json, re
+import html, json, math, re
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -21,9 +21,26 @@ def open_media(url: str):
     return build_opener(Guard).open(Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=30)
 
 
+def token(tid: str) -> str:
+    # X'in gömme betiğindeki hesap: (id / 1e15 * pi), 36 tabanında, sıfırlar ve nokta atılır
+    value = int(tid) / 1e15 * math.pi
+    whole, frac = int(value), value - int(value)
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    head = ""
+    while whole:
+        whole, r = divmod(whole, 36)
+        head = digits[r] + head
+    tail = ""
+    for _ in range(10):
+        frac *= 36
+        tail += digits[int(frac)]
+        frac -= int(frac)
+    return (head + tail).replace("0", "")
+
+
 def tweet(tid: str) -> dict:
     # Gömülü gönderilerin kullandığı herkese açık veri (resmi API değil)
-    url = f"https://cdn.syndication.twimg.com/tweet-result?id={tid}&token=a&lang=tr"
+    url = f"https://cdn.syndication.twimg.com/tweet-result?id={tid}&token={token(tid)}&lang=tr"
     with build_opener().open(Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20) as r:
         return json.load(r)
 
