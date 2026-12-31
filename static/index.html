@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mangekyo</title>
+		<meta
+			name="description"
+			content="Mangekyo Downloader ile videoları, resimleri ve dosyaları tek tıkla indir. Güvenli, hızlı ve ücretsiz."
+		/>
+		<meta
+			name="keywords"
+			content="mangekyo downloader, mangekyo indirici, madarams.com, madarams, alphams website, alphams, mangekyo sharingan, social media downloader, instagram downloader, instagram video downloader, tiktok downloader, tiktok video downloader,  tiktok and instagram downloader, downloader, mangekyo video downloader, mangekyo madarams, mangekyo video indirici, ücretsiz instagram video indirici, ücretsiz video indirici, ücretsiz tiktok video indiri, ücretsiz twitter video indirici, ücretsiz sosyal medya indirici"
+		/>
+		<meta name="theme-color" content="#19191E" />
+		<meta name="og:title" content="Mangekyo Downloader" />
+		<meta
+			name="og:description"
+			content="Mangekyo Downloader ile videoları, resimleri ve dosyaları tek tıkla indir. Güvenli, hızlı, ücretsiz ve REKLAMSIZ."
+		/>
+		<meta property="og:image" content="/static/icons/logo.png" />
+		<meta name="author" content="Alphams" />
+		<link rel="icon" href="/static/icons/logo.png" />
+		<link rel="manifest" href="/static/manifest.json" />
+		<link rel="apple-touch-icon" href="/static/icons/maskable/logo-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mangekyo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+@font-face{font-family:Geist;src:url(/static/fonts/GeistVF.woff2) format("woff2")}
+:root{--card:oklch(.2372 .0095 285.65);--fg:oklch(.8974 .0136 286.12);--sec:oklch(.2789 .0091 285.79);--muted:oklch(.6763 .0146 286);--line:oklch(.3212 .0176 285.36);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:16px;text-align:center;color:var(--fg);font:16px/1.5 Geist,system-ui,sans-serif;background:linear-gradient(#000c,#000c),url(/static/background.webp) center/cover fixed #19191e}
+@media(max-width:767px){body{background-image:linear-gradient(#000c,#0009),url(/static/background-mobile.webp)}}
+main{width:100%;max-width:672px;margin:auto 0;position:relative}
+h1{font-size:3rem;font-weight:600;line-height:1;margin:0 0 8px}
+p{color:var(--muted);margin:0}
+input,button{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;pointer-events:none}
+[hidden]{display:none!important}
+svg{width:16px;height:16px;flex:none}
+form{display:flex;align-items:center;gap:8px;margin-top:16px}
+.box{position:relative;flex:1}
+#url{width:100%;padding:16px 48px;font-size:14px;line-height:20px;background:color-mix(in oklab,var(--line) 30%,transparent);border:1px solid var(--line);border-radius:8px;outline:0}
+#url:focus-visible{border-color:oklch(.537 .034 264);box-shadow:0 0 0 3px oklch(.537 .034 264/.5)}
+#url::placeholder{color:var(--muted)}
+.li,#add{position:absolute;top:50%;translate:0 -50%;color:var(--muted)}
+.li{left:16px;width:24px;height:24px}
+#add{right:16px;background:none;border:0;padding:0;display:flex}
+#add svg{width:24px;height:24px}
+#add:hover{color:var(--fg)}
+#paste{display:flex;align-items:center;justify-content:center;gap:6px;height:50px;padding:0 12px;border:0;border-radius:8px;background:var(--sec);font-size:14px;font-weight:500}
+#paste svg{width:20px;height:20px}
+#list{position:absolute;top:100%;left:0;right:0;margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;max-height:20vh;overflow-y:auto}
+.chip,#all{display:flex;align-items:center;gap:6px;height:32px;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:0 10px;font-size:12px;font-weight:500}
+.chip img{width:16px;height:16px}
+.chip button{display:flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0;border:0;background:none;border-radius:999px}
+.chip button:hover,#all:hover{background:var(--sec)}
+footer{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding-top:16px}
+#msg{width:100%;min-height:1.5em;color:var(--fg);font-size:14px}
+.seg{display:flex;padding:3px;gap:2px;border:1px solid var(--line);border-radius:999px;background:color-mix(in oklab,var(--card) 80%,transparent)}
+.seg input{position:absolute;opacity:0}
+.seg span{display:block;padding:5px 14px;border-radius:999px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer}
+.seg input:checked+span{background:var(--line);color:var(--fg)}
+.seg input:focus-visible+span{outline:2px solid var(--fg)}
+@media(max-width:767px){h1{font-size:2.25rem}form{flex-direction:column;gap:12px}.box,#paste{width:100%;flex:none}}
+nav{width:100%;display:flex;justify-content:center;flex-wrap:wrap;gap:16px;font-size:12px}
+nav a{color:var(--muted)}
+dialog{width:min(520px,calc(100% - 32px));max-height:80dvh;text-align:left;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;font-size:14px}
+dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}
+dialog h2{margin:0 0 12px;font-size:20px}
+dialog p{margin:0 0 10px;color:var(--fg)}
+dialog a{color:inherit}
+dialog form{display:flex;justify-content:flex-end;margin:0}
+dialog button{background:var(--sec);border:0;border-radius:8px;padding:6px 14px}
+</style>
+<script defer data-domain="mangekyo.madarams.com" src="https://analytics.buraky.dev/js/script.file-downloads.pageview-props.tagged-events.js"></script>
+<script>window.plausible = window.plausible || function () { (window.plausible.q = window.plausible.q || []).push(arguments); };</script>
+</head>
+<body>
+<main>
+<h1>İndirmeye Başla</h1>
+<p>Reklamsız ve sorunsuz. Favori medyanızı indirin.</p>
+<form id="f">
+<div class="box"><svg class="li" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+<input id="url" placeholder="TikTok, Reels, Pinterest veya Tweetlerin bağlantısını yapıştırın" aria-label="Bağlantı" autocomplete="off">
+<button id="add" aria-label="Listeye ekle" hidden><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div>
+<button type="button" id="paste"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 14h10"/><path d="M16 4h2a2 2 0 0 1 2 2v1.344"/><path d="m17 18 4-4-4-4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg><span>Yapıştır</span></button>
+</form>
+<div id="list"></div>
+</main>
+<footer>
+<p id="msg" role="status"></p>
+<div class="seg" id="mode" role="radiogroup" aria-label="Tür"><label><input type="radio" name="mode" value="video" checked><span>Video</span></label><label><input type="radio" name="mode" value="audio"><span>Ses</span></label></div>
+<div class="seg" id="quality" role="radiogroup" aria-label="Kalite"><label><input type="radio" name="quality" value="1080" checked><span>1080p</span></label><label><input type="radio" name="quality" value="720"><span>720p</span></label><label><input type="radio" name="quality" value="480"><span>480p</span></label></div>
+<nav><a href="#hakkinda">Hakkında</a><a href="#sartlar">Kullanım Şartları</a><a href="#gizlilik">Gizlilik</a></nav>
+</footer>
+<dialog id="hakkinda" aria-label="Hakkında"><h2>Hakkında</h2><p>Mangekyo Downloader, Alphams tarafından geliştirilen reklamsız bir medya indirme aracıdır.</p>
+<p>Bir korsanlık aracı değildir. Yalnızca herkese açık içeriklerle çalışır; gizli veya ücretli içeriklere erişmez.</p>
+<p>İletişim ve bildirim: <a href="mailto:alphams@madarams.com.tr">alphams@madarams.com.tr</a></p><form method="dialog"><button>Kapat</button></form></dialog>
+<dialog id="sartlar" aria-label="Kullanım Şartları"><h2>Kullanım Şartları</h2><p>Siteyi kullanarak bu şartları kabul etmiş olursunuz.</p>
+<p>Yalnızca size ait olan veya indirme izniniz bulunan içerikleri indirin. Telif haklarına, ilgili platformların kurallarına ve yürürlükteki yasalara uymak sizin sorumluluğunuzdur.</p>
+<p>İndirdiğiniz içeriği nasıl kullandığınızdan siz sorumlusunuz. Hizmet olduğu gibi sunulur; kesintisiz veya hatasız çalışacağı garanti edilmez. Kötüye kullanım halinde erişim kısıtlanabilir.</p>
+<p>Telif veya kötüye kullanım bildirimi için: <a href="mailto:alphams@madarams.com.tr">alphams@madarams.com.tr</a>. Bildiriminize içeriğin bağlantısını ve hak sahipliğinizi ekleyin.</p><form method="dialog"><button>Kapat</button></form></dialog>
+<dialog id="gizlilik" aria-label="Gizlilik"><h2>Gizlilik</h2><p><b>Dosyalar:</b> İstenen içerik sunucunun geçici belleğinde (RAM) işlenir, gönderildikten sonra silinir. Alınmayan dosyalar kısa süre içinde silinir. İndirme arşivi tutulmaz.</p>
+<p><b>IP adresi:</b> Kötüye kullanımı sınırlamak için geçici olarak bellekte tutulur.</p>
+<p><b>Analiz:</b> Ziyaret ve indirme istatistikleri için Plausible kullanılır. Plausible çerez kullanmaz.</p>
+<p>Sorularınız için: <a href="mailto:alphams@madarams.com.tr">alphams@madarams.com.tr</a></p><form method="dialog"><button>Kapat</button></form></dialog>
+<script>
+const links = new Map();
+const all = Object.assign(document.createElement("button"), {id:"all", innerHTML:'<svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg><span>Tümünü İndir</span>'});
+const say = t => msg.textContent = t;
+const pick = n => document.querySelector(`input[name=${n}]:checked`).value;
+mode.onchange = () => quality.hidden = pick("mode") === "audio";
+url.oninput = () => add_.hidden = !/^https?:\/\/\S+\.\S+/i.test(url.value.trim());
+const add_ = document.getElementById("add");
+
+function add(text) {
+  const found = text.split(/\s+/).filter(x => /^https?:\/\/\S+\.\S+/i.test(x));
+  if (!found.length) return say("Geçersiz URL");
+  for (const link of found) if (!links.has(link)) links.set(link, chip(link));
+  url.value = ""; add_.hidden = true; say("");
+  if (!all.isConnected) list.prepend(all);
+}
+function chip(link) {
+  const el = document.createElement("div"); el.className = "chip";
+  const name = /tiktok/i.test(link) ? "tiktok" : /instagram/i.test(link) ? "instagram" : /youtu/i.test(link) ? "youtube" : /pinterest|pin\.it/i.test(link) ? "pinterest" : /\/\/(www\.)?(x|twitter)\.com/i.test(link) ? "x" : "";
+  if (name) el.append(Object.assign(new Image(), {src:`/static/icons/${name}.svg`, alt:name}));
+  const go = Object.assign(document.createElement("button"), {textContent: link.replace(/^https?:\/\/(www\.)?/, "").slice(0, 28)});
+  const del = Object.assign(document.createElement("button"), {innerHTML:'<svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>', ariaLabel:"Kaldır"});
+  const item = {el, go, del};
+  go.onclick = () => download(link);
+  del.onclick = () => remove(link);
+  el.append(go, del); list.append(el);
+  return item;
+}
+function remove(link) {
+  links.get(link)?.el.remove(); links.delete(link);
+  if (!links.size) all.remove();
+}
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Bir hata oluştu.");
+  return d;
+}
+async function download(link) {
+  const item = links.get(link);
+  if (!item || item.go.disabled) return;
+  item.go.disabled = true; item.del.hidden = true;
+  const label = item.go.textContent;
+  try {
+    const {id} = await api("/api/download", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({url:link, mode:pick("mode"), quality:Number(pick("quality"))})});
+    let j;
+    do {
+      await new Promise(ok => setTimeout(ok, 700));
+      j = await api("/api/status/" + id);
+      item.go.textContent = j.percent == null ? j.text + "…" : "%" + j.percent;
+    } while (j.state === "working");
+    if (j.state === "error") throw new Error(j.text);
+    const a = Object.assign(document.createElement("a"), {href:"/api/file/" + id, download:"", textContent:"İnmediyse buraya dokun"});
+    a.style.color = "inherit";
+    msg.replaceChildren(a); a.click();
+    const host = new URL(link).hostname;
+    const platform = ["tiktok", "instagram", "youtu", "vimeo", "soundcloud", "pin"].find(p => host.includes(p)) || "twitter";
+    window.plausible(`${({youtu: "youtube", pin: "pinterest"})[platform] || platform} download`);
+    remove(link);
+  } catch (e) {
+    say(e instanceof TypeError ? "Sunucuya ulaşılamadı." : e.message);
+    item.go.textContent = label; item.go.disabled = false; item.del.hidden = false;
+  }
+}
+// Sunucu aynı anda en fazla 2 indirme kabul eder, bu yüzden sırayla indir
+async function downloadAll() {
+  all.disabled = true;
+  for (const link of [...links.keys()]) await download(link);
+  all.disabled = false;
+}
+all.onclick = downloadAll;
+f.onsubmit = e => { e.preventDefault(); add(url.value); };
+paste.onclick = async () => {
+  try { add(await navigator.clipboard.readText()); downloadAll(); }
+  catch { say("Panodan yapıştırılamadı. Kutuya elle yapıştırıp Ekle'ye bas."); }
+};
+const openPage = () => {
+  document.querySelectorAll("dialog[open]").forEach(d => d.close());
+  document.querySelector(`dialog[id="${location.hash.slice(1)}"]`)?.showModal();
+};
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => {
+  if (location.hash === "#" + d.id) history.replaceState(null, "", "/");
+}));
+addEventListener("hashchange", openPage);
+openPage();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+</script>
+</body>
+</html>
