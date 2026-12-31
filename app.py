@@ -21,6 +21,7 @@ os.environ["PATH"] = str(Path(sys.executable).parent) + os.pathsep + os.environ.
 ALLOWED = ("youtube.com", "youtu.be", "vimeo.com", "soundcloud.com",
            "tiktok.com", "instagram.com", "x.com", "twitter.com",
            "pinterest.com", "pinterest.com.tr", "pin.it")
+TAG = "mangekyo_downloader_by_alphams"  # her dosya adına eklenir
 jobs: dict[str, dict] = {}
 slots = threading.Semaphore(2)  # aynı anda en fazla 2 indirme
 app = FastAPI()
@@ -131,7 +132,7 @@ def media(pid: str, n: int):
                 yield part
 
     return StreamingResponse(chunks(), media_type=r.headers.get_content_type(), headers={
-        "Content-Disposition": f'attachment; filename="{n + 1:02}.{item["ext"]}"'})
+        "Content-Disposition": f'attachment; filename="{n + 1:02}_{TAG}.{item["ext"]}"'})
 
 
 @app.get("/api/zip/{pid}")
@@ -147,7 +148,7 @@ def zip_all(pid: str):
         with zipfile.ZipFile(path, "w") as z:
             for n in range(len(post["items"])):
                 item = item_of(pid, n)
-                with preview.open_media(item["url"]) as r, z.open(f'{n + 1:02}.{item["ext"]}', "w") as out:
+                with preview.open_media(item["url"]) as r, z.open(f'{n + 1:02}_{TAG}.{item["ext"]}', "w") as out:
                     while part := r.read(64 * 1024):
                         size += len(part)
                         if size > 500 * 1024 * 1024:
@@ -158,7 +159,7 @@ def zip_all(pid: str):
         raise HTTPException(502, "ZIP hazırlanamadı.")
     finally:
         slots.release()
-    return FileResponse(path, filename="medya.zip",
+    return FileResponse(path, filename=f"medya_{TAG}.zip",
                         background=BackgroundTask(shutil.rmtree, tmp, ignore_errors=True))
 
 
@@ -204,7 +205,8 @@ def work(jid: str, req: Req):
         is_pin = pinterest.allowed(link, pinterest.PAGES)
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
-                ydl.download([link])
+                preview.retry(lambda: ydl.download([link]),
+                              lambda: job.update(text="Tekrar deneniyor", percent=None))
         except Exception:
             if not is_pin or req.mode == "audio":
                 raise
@@ -236,7 +238,7 @@ def file(jid: str):
     if not j or j["state"] != "done":
         raise HTTPException(404, "Dosya bulunamadı.")
     j.update(state="sent", time=time.time())  # dosya yalnızca bir kez alınır
-    return FileResponse(j["file"], filename=j["file"].name,
+    return FileResponse(j["file"], filename=f'{j["file"].stem}_{TAG}{j["file"].suffix}',
                         background=BackgroundTask(drop, jid))
 
 

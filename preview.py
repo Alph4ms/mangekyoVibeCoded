@@ -1,5 +1,5 @@
 """Önizleme: gönderideki medyayı indirmeden listeler."""
-import html, json, math, re
+import html, json, math, re, time
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -89,6 +89,20 @@ def x_post(tid: str) -> dict:
     return fx_tweet(tid)
 
 
+def retry(action, on_retry=lambda: None):
+    """YouTube'un ara sıra verdiği bot kontrolünde birkaç saniye bekleyip yeniden dener."""
+    for wait in (3, 8):
+        try:
+            return action()
+        except Exception as e:
+            if "not a bot" not in str(e):
+                raise
+            print("bot kontrolü, yeniden denenecek", flush=True)
+            on_retry()
+            time.sleep(wait)
+    return action()
+
+
 def build(link: str) -> dict:
     u = urlparse(link)
     host = (u.hostname or "").lower()
@@ -103,7 +117,7 @@ def build(link: str) -> dict:
     # yalnız video olan gönderiler ve diğer siteler: yt-dlp (kalite / ses seçimi korunur)
     try:
         with yt_dlp.YoutubeDL({"quiet": True, "noplaylist": True, "no_warnings": True}) as ydl:
-            info = ydl.extract_info(link, download=False)
+            info = retry(lambda: ydl.extract_info(link, download=False))
         return {"author": info.get("uploader") or host, "title": (info.get("title") or "")[:120],
                 "items": [{"type": "video", "thumb": info.get("thumbnail") or "", "url": None}]}
     except Exception:
