@@ -61,16 +61,45 @@ def x_items(data: dict) -> list:
     return items
 
 
+def fx_tweet(tid: str) -> dict:
+    # Yedek kaynak: FxTwitter (üçüncü taraf, açık API)
+    req = Request(f"https://api.fxtwitter.com/status/{tid}", headers={"User-Agent": "MangekyoDownloader/1.0"})
+    with build_opener().open(req, timeout=20) as r:
+        t = json.load(r)["tweet"]
+    items = []
+    for m in (t.get("media") or {}).get("all") or []:
+        if m["type"] == "photo":
+            base = m["url"].split("?")[0]
+            items.append({"type": "photo", "thumb": base + "?name=small",
+                          "url": base + "?name=orig", "ext": base.rsplit(".", 1)[-1]})
+        elif m["type"] in ("video", "gif"):
+            items.append({"type": "video", "thumb": m.get("thumbnail_url", ""), "url": m["url"], "ext": "mp4"})
+    return {"author": "@" + t["author"]["screen_name"], "title": t.get("text", "")[:120], "items": items}
+
+
+def x_post(tid: str) -> dict:
+    try:
+        data = tweet(tid)
+        post = {"author": "@" + data.get("user", {}).get("screen_name", ""),
+                "title": data.get("text", "")[:120], "items": x_items(data)}
+        if post["items"]:
+            return post
+    except Exception as e:
+        print("X gömme verisi alınamadı:", type(e).__name__, getattr(e, "code", ""))
+    return fx_tweet(tid)
+
+
 def build(link: str) -> dict:
     u = urlparse(link)
     host = (u.hostname or "").lower()
     found = re.search(r"/status/(\d+)", u.path)
     if found and pinterest.allowed(link, ("x.com", "twitter.com")):
-        data = tweet(found.group(1))
-        items = x_items(data)
-        if any(i["type"] == "photo" for i in items):
-            return {"author": "@" + data.get("user", {}).get("screen_name", ""),
-                    "title": data.get("text", "")[:120], "items": items}
+        try:
+            post = x_post(found.group(1))
+            if any(i["type"] == "photo" for i in post["items"]):
+                return post
+        except Exception as e:
+            print("FxTwitter verisi alınamadı:", type(e).__name__, getattr(e, "code", ""))
     # yalnız video olan gönderiler ve diğer siteler: yt-dlp (kalite / ses seçimi korunur)
     try:
         with yt_dlp.YoutubeDL({"quiet": True, "noplaylist": True, "no_warnings": True}) as ydl:
