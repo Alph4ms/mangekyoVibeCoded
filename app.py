@@ -1,4 +1,4 @@
-import os, shutil, tempfile, threading, time, uuid
+import os, re, shutil, sys, tempfile, threading, time, uuid
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -13,6 +13,9 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 from pydantic import BaseModel
+
+# PM2 venv'i "activate" etmez; deno gibi araçların bulunabilmesi için PATH'e eklenir
+os.environ["PATH"] = str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")
 
 # Yalnızca bu siteler kabul edilir (sunucunun kötüye kullanılmasını önler)
 ALLOWED = ("youtube.com", "youtu.be", "vimeo.com", "soundcloud.com",
@@ -212,7 +215,7 @@ def work(jid: str, req: Req):
             raise ValueError("dosya yok")
         job.update(state="done", percent=100, file=max(files, key=lambda p: p.stat().st_size))
     except Exception as e:
-        print("indirme hatası:", type(e).__name__)
+        print("indirme hatası:", type(e).__name__, re.sub(r"https?://\S+", "<link>", str(e))[:300], flush=True)
         job.update(state="error", text="İndirilemedi. Bağlantı gizli, silinmiş veya çok büyük olabilir.")
     finally:
         job["time"] = time.time()
