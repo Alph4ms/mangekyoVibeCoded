@@ -4,6 +4,7 @@ from urllib.parse import urlparse
 
 import uvicorn
 import yt_dlp
+import notify
 import pinterest
 import preview
 import zipfile
@@ -99,6 +100,7 @@ def check(url: str):
 def make_preview(req: Req, request: Request):
     limit("p:" + request.client.host)
     check(req.url)
+    notify.request_log(req.url.strip(), request.client.host)
     try:
         post = preview.build(req.url.strip())
     except Exception as e:
