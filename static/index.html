@@ -75,6 +75,12 @@ dialog p{margin:0 0 10px;color:var(--fg)}
 dialog a{color:inherit}
 dialog form{display:flex;justify-content:flex-end;margin:0}
 dialog button{background:var(--sec);border:0;border-radius:8px;padding:6px 14px}
+#post{width:min(92vw,520px);max-height:90dvh}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;max-height:50dvh;overflow:auto;margin:12px 0}
+#grid a,#grid button{display:block;position:relative;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--sec);color:inherit;font:inherit}
+#grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+#grid span{display:block;padding:6px;font-size:12px}
+#opts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 </style>
 <script defer data-domain="mangekyo.madarams.com" src="https://analytics.buraky.dev/js/script.file-downloads.pageview-props.tagged-events.js"></script>
 <script>window.plausible = window.plausible || function () { (window.plausible.q = window.plausible.q || []).push(arguments); };</script>
@@ -108,6 +114,7 @@ dialog button{background:var(--sec);border:0;border-radius:8px;padding:6px 14px}
 <p><b>IP adresi:</b> Kötüye kullanımı sınırlamak için geçici olarak bellekte tutulur.</p>
 <p><b>Analiz:</b> Ziyaret ve indirme istatistikleri için Plausible kullanılır. Plausible çerez kullanmaz.</p>
 <p>Sorularınız için: <a href="mailto:alphams@madarams.com.tr">alphams@madarams.com.tr</a></p><form method="dialog"><button>Kapat</button></form></dialog>
+<dialog id="post" aria-label="Önizleme"><h2 id="who"></h2><p id="text"></p><div id="grid"></div><div id="opts"></div><p id="note" role="status"></p><p><a id="zip" download style="color:inherit">Tümünü indir (ZIP)</a></p><form method="dialog"><button>Kapat</button></form></dialog>
 <script>
 const links = new Map();
 const all = Object.assign(document.createElement("button"), {id:"all", innerHTML:'<svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg><span>Tümünü İndir</span>'});
@@ -149,8 +156,41 @@ async function api(path, opts) {
 async function download(link) {
   const item = links.get(link);
   if (!item || item.go.disabled) return;
-  item.go.disabled = true; item.del.hidden = true;
+  item.go.disabled = true;
   const label = item.go.textContent;
+  item.go.textContent = "Açılıyor…";
+  try {
+    const p = await api("/api/preview", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({url:link})});
+    item.go.textContent = label; item.go.disabled = false;
+    await show(link, p);
+  } catch (e) {
+    say(e instanceof TypeError ? "Sunucuya ulaşılamadı." : e.message);
+    item.go.textContent = label; item.go.disabled = false;
+  }
+}
+function show(link, p) {
+  who.textContent = p.author; text.textContent = p.title; note.textContent = ""; say("");
+  const direct = p.items.every(i => i.direct);
+  zip.parentElement.hidden = !direct || p.items.length < 2;
+  zip.href = "/api/zip/" + p.id;
+  const home = mode.parentElement, before = quality.nextSibling;
+  if (!direct) opts.append(mode, quality);
+  grid.replaceChildren(...p.items.map((m, n) => {
+    const el = document.createElement(direct ? "a" : "button");
+    if (direct) { el.href = `/api/media/${p.id}/${n}`; el.download = ""; }
+    if (m.thumb) el.append(Object.assign(new Image(), {src:m.thumb, alt:`Medya ${n + 1}`, referrerPolicy:"no-referrer"}));
+    el.append(Object.assign(document.createElement("span"), {textContent: m.type === "video" ? "Videoyu indir" : "İndir"}));
+    if (direct) el.onclick = () => remove(link);
+    else el.onclick = async () => { el.disabled = true; await save(link, el.lastChild); el.disabled = false; };
+    return el;
+  }));
+  post.showModal();
+  return new Promise(ok => post.addEventListener("close", () => {
+    if (!direct) { home.insertBefore(mode, before); home.insertBefore(quality, before); }
+    ok();
+  }, {once:true}));
+}
+async function save(link, status) {
   try {
     const {id} = await api("/api/download", {method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({url:link, mode:pick("mode"), quality:Number(pick("quality"))})});
@@ -158,19 +198,19 @@ async function download(link) {
     do {
       await new Promise(ok => setTimeout(ok, 700));
       j = await api("/api/status/" + id);
-      item.go.textContent = j.percent == null ? j.text + "…" : "%" + j.percent;
+      status.textContent = j.percent == null ? j.text + "…" : "%" + j.percent;
     } while (j.state === "working");
     if (j.state === "error") throw new Error(j.text);
     const a = Object.assign(document.createElement("a"), {href:"/api/file/" + id, download:"", textContent:"İnmediyse buraya dokun"});
     a.style.color = "inherit";
-    msg.replaceChildren(a); a.click();
+    note.replaceChildren(a); a.click(); status.textContent = "İndirildi";
     const host = new URL(link).hostname;
     const platform = ["tiktok", "instagram", "youtu", "vimeo", "soundcloud", "pin"].find(p => host.includes(p)) || "twitter";
     window.plausible(`${({youtu: "youtube", pin: "pinterest"})[platform] || platform} download`);
     remove(link);
   } catch (e) {
-    say(e instanceof TypeError ? "Sunucuya ulaşılamadı." : e.message);
-    item.go.textContent = label; item.go.disabled = false; item.del.hidden = false;
+    note.textContent = e instanceof TypeError ? "Sunucuya ulaşılamadı." : e.message;
+    status.textContent = "Tekrar dene";
   }
 }
 // Sunucu aynı anda en fazla 2 indirme kabul eder, bu yüzden sırayla indir

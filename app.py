@@ -5,9 +5,11 @@ from urllib.parse import urlparse
 import uvicorn
 import yt_dlp
 import pinterest
+import preview
+import zipfile
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 from pydantic import BaseModel
@@ -22,6 +24,7 @@ app = FastAPI()
 ROOT = Path(__file__).parent
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 hits: dict[str, list[float]] = {}
+posts: dict[str, dict] = {}  # önizlemeler
 
 
 def drop(jid: str):
@@ -38,6 +41,9 @@ def cleaner():
         for k, j in list(jobs.items()):
             if j["state"] != "working" and now - j["time"] > 600:
                 drop(k)
+        for k, p in list(posts.items()):
+            if now - p["time"] > 600:
+                posts.pop(k, None)
         for ip, times in list(hits.items()):
             if not times or now - times[-1] > 600:
                 hits.pop(ip, None)
@@ -77,14 +83,86 @@ def sw():
     return FileResponse(ROOT / "static" / "sw.js", media_type="application/javascript")
 
 
-@app.post("/api/download")
-def download(req: Req, request: Request):
-    limit(request.client.host)
-    u = urlparse(req.url.strip())
+def check(url: str):
+    u = urlparse(url.strip())
     host = (u.hostname or "").lower()
     if u.scheme not in ("http", "https") or not any(
             host == d or host.endswith("." + d) for d in ALLOWED):
         raise HTTPException(400, "Bu adres desteklenmiyor.")
+
+
+@app.post("/api/preview")
+def make_preview(req: Req, request: Request):
+    limit("p:" + request.client.host)
+    check(req.url)
+    try:
+        post = preview.build(req.url.strip())
+    except Exception as e:
+        print("önizleme hatası:", type(e).__name__)
+        raise HTTPException(502, "Önizleme alınamadı. Gönderi gizli veya silinmiş olabilir.")
+    pid = uuid.uuid4().hex
+    posts[pid] = {**post, "time": time.time()}
+    return {"id": pid, "author": post["author"], "title": post["title"],
+            "items": [{"type": i["type"], "thumb": i["thumb"], "direct": bool(i["url"])}
+                      for i in post["items"]]}
+
+
+def item_of(pid: str, n: int) -> dict:
+    post = posts.get(pid)
+    if not post or not 0 <= n < len(post["items"]) or not post["items"][n]["url"]:
+        raise HTTPException(404, "Önizleme süresi doldu, bağlantıyı tekrar gir.")
+    return post["items"][n]
+
+
+@app.get("/api/media/{pid}/{n}")
+def media(pid: str, n: int):
+    item = item_of(pid, n)
+    try:
+        r = preview.open_media(item["url"])
+    except Exception:
+        raise HTTPException(502, "Dosya alınamadı.")
+
+    def chunks():
+        with r:
+            while part := r.read(64 * 1024):
+                yield part
+
+    return StreamingResponse(chunks(), media_type=r.headers.get_content_type(), headers={
+        "Content-Disposition": f'attachment; filename="{n + 1:02}.{item["ext"]}"'})
+
+
+@app.get("/api/zip/{pid}")
+def zip_all(pid: str):
+    post = posts.get(pid)
+    if not post:
+        raise HTTPException(404, "Önizleme süresi doldu, bağlantıyı tekrar gir.")
+    if not slots.acquire(blocking=False):
+        raise HTTPException(429, "Sunucu meşgul, biraz sonra tekrar dene.")
+    tmp = tempfile.mkdtemp()
+    try:
+        path, size = Path(tmp) / "medya.zip", 0
+        with zipfile.ZipFile(path, "w") as z:
+            for n in range(len(post["items"])):
+                item = item_of(pid, n)
+                with preview.open_media(item["url"]) as r, z.open(f'{n + 1:02}.{item["ext"]}', "w") as out:
+                    while part := r.read(64 * 1024):
+                        size += len(part)
+                        if size > 500 * 1024 * 1024:
+                            raise ValueError("çok büyük")
+                        out.write(part)
+    except Exception:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise HTTPException(502, "ZIP hazırlanamadı.")
+    finally:
+        slots.release()
+    return FileResponse(path, filename="medya.zip",
+                        background=BackgroundTask(shutil.rmtree, tmp, ignore_errors=True))
+
+
+@app.post("/api/download")
+def download(req: Req, request: Request):
+    limit(request.client.host)
+    check(req.url)
     if not slots.acquire(blocking=False):
         raise HTTPException(429, "Sunucu meşgul, biraz sonra tekrar dene.")
 
