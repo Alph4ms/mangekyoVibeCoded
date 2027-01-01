@@ -217,7 +217,8 @@ def build(link: str) -> dict:
     if found and pinterest.allowed(link, ("x.com", "twitter.com")):
         try:
             post = x_post(found.group(1))
-            if any(i["type"] == "photo" for i in post["items"]):
+            # tek video ise yt-dlp yolu kalsın (kalite / ses seçimi)
+            if len(post["items"]) > 1 or any(i["type"] == "photo" for i in post["items"]):
                 return post
         except Exception as e:
             print("FxTwitter verisi alınamadı:", type(e).__name__, getattr(e, "code", ""))
