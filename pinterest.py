@@ -16,6 +16,10 @@ def allowed(url: str, domains) -> bool:
 
 
 def fetch(url: str, domains) -> bytes:
+    return fetch_as(url, domains, "Mozilla/5.0")
+
+
+def fetch_as(url: str, domains, agent: str) -> bytes:
     class Guard(HTTPRedirectHandler):  # yönlendirmeler de izinli adreslerde kalmalı
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             if not allowed(newurl, domains):
@@ -24,7 +28,7 @@ def fetch(url: str, domains) -> bytes:
 
     if not allowed(url, domains):
         raise ValueError("izinsiz adres")
-    req = Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    req = Request(url, headers={"User-Agent": agent})
     with build_opener(Guard).open(req, timeout=20) as r:
         data = r.read(MAX + 1)
     if len(data) > MAX:

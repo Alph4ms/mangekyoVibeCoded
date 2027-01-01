@@ -6,7 +6,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 import yt_dlp
 import pinterest
 
-MEDIA = ("twimg.com", "pinimg.com")
+MEDIA = ("twimg.com", "pinimg.com", "cdninstagram.com", "fbcdn.net")
 
 
 def open_media(url: str):
@@ -103,6 +103,15 @@ def retry(action, on_retry=lambda: None):
     return action()
 
 
+def instagram_cover(link: str) -> dict:
+    # Herkese açık sayfanın paylaşım görseli: yalnızca kapak fotoğrafı gelir
+    page = pinterest.fetch_as(link, ("instagram.com",), "facebookexternalhit/1.1").decode("utf-8", "ignore")
+    tag = next(t for t in re.findall(r"<meta[^>]+>", page) if '"og:image"' in t)
+    image = html.unescape(re.search(r'content="([^"]+)"', tag).group(1))
+    return {"author": "Instagram", "title": "Yalnızca kapak fotoğrafı indirilebiliyor.",
+            "items": [{"type": "photo", "thumb": image, "url": image, "ext": "jpg", "proxy": True}]}
+
+
 def build(link: str) -> dict:
     u = urlparse(link)
     host = (u.hostname or "").lower()
@@ -120,7 +129,11 @@ def build(link: str) -> dict:
             info = retry(lambda: ydl.extract_info(link, download=False))
         return {"author": info.get("uploader") or host, "title": (info.get("title") or "")[:120],
                 "items": [{"type": "video", "thumb": info.get("thumbnail") or "", "url": None}]}
-    except Exception:
+    except Exception as e:
+        # yalnızca "video yok" hatasında ve gönderi (/p/) bağlantılarında fotoğraf dene
+        if (pinterest.allowed(link, ("instagram.com",)) and "/p/" in u.path
+                and "No video formats" in str(e)):
+            return instagram_cover(link)
         if not pinterest.allowed(link, pinterest.PAGES):
             raise
     page = pinterest.fetch(link, pinterest.PAGES).decode("utf-8", "ignore")

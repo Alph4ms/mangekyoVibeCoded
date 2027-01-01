@@ -109,8 +109,8 @@ def make_preview(req: Req, request: Request):
     pid = uuid.uuid4().hex
     posts[pid] = {**post, "time": time.time()}
     return {"id": pid, "author": post["author"], "title": post["title"],
-            "items": [{"type": i["type"], "thumb": i["thumb"], "direct": bool(i["url"])}
-                      for i in post["items"]]}
+            "items": [{"type": i["type"], "thumb": f"/api/media/{pid}/{n}" if i.get("proxy") else i["thumb"],
+                       "direct": bool(i["url"])} for n, i in enumerate(post["items"])]}
 
 
 def item_of(pid: str, n: int) -> dict:
