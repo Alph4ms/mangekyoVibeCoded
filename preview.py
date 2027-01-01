@@ -112,6 +112,67 @@ def instagram_cover(link: str) -> dict:
             "items": [{"type": "photo", "thumb": image, "url": image, "ext": "jpg", "proxy": True}]}
 
 
+def find_key(data, key):
+    """İç içe yapıda anahtarı arar; içine gömülü JSON metinlerini de açar."""
+    if isinstance(data, str) and key in data and data.startswith("{"):
+        data = json.loads(data)
+    if isinstance(data, dict):
+        if key in data:
+            return data[key]
+        data = list(data.values())
+    if isinstance(data, list):
+        for value in data:
+            found = find_key(value, key)
+            if found is not None:
+                return found
+
+
+def embed_media(page: str):
+    # Veri sayfada ya doğrudan ya da "contextJSON" metni içinde durur
+    for match in re.finditer(r'"contextJSON"\s*:\s*|"shortcode_media"\s*:\s*', page):
+        try:
+            value = json.JSONDecoder().raw_decode(page, match.end())[0]
+            media = value if "shortcode_media" in match.group() else find_key(value, "shortcode_media")
+        except ValueError:
+            continue
+        if media:
+            return media
+
+
+def instagram_post(code: str) -> dict:
+    url = f"https://www.instagram.com/p/{code}/embed/captioned/"
+    page = pinterest.fetch_as(url, ("instagram.com",), "curl/8.5.0").decode("utf-8", "ignore")
+    media = embed_media(page)
+    if not media:
+        raise ValueError("gömme verisi bulunamadı")
+    nodes = [e["node"] for e in (media.get("edge_sidecar_to_children") or {}).get("edges", [])] or [media]
+    items = []
+    for node in nodes:
+        video = node.get("is_video")
+        source = node.get("video_url") if video else node.get("display_url")
+        if source:
+            items.append({"type": "video" if video else "photo", "thumb": node["display_url"],
+                          "url": source, "ext": "mp4" if video else "jpg", "proxy": True})
+    return {"author": "@" + (media.get("owner") or {}).get("username", "instagram"),
+            "title": "", "items": items}
+
+
+def pin_carousel(page: str) -> list:
+    """Çok görselli pinler: her yuvanın en büyük boyutunu alır."""
+    items = []
+    match = re.search(r'"carouselData"\s*:\s*(?=\{)', page)
+    if not match:
+        return items
+    data = json.JSONDecoder().raw_decode(page, match.end())[0]
+    for slot in data.get("carouselSlots") or []:
+        sizes = [v for k, v in slot.items() if k.startswith("images_") and v]
+        if sizes:
+            image = max(sizes, key=lambda v: v.get("width", 0))["url"]
+            items.append({"type": "photo", "url": image, "ext": image.rsplit(".", 1)[-1],
+                          "thumb": (slot.get("images_474x") or {}).get("url", image)})
+    return items
+
+
 def build(link: str) -> dict:
     u = urlparse(link)
     host = (u.hostname or "").lower()
@@ -123,6 +184,22 @@ def build(link: str) -> dict:
                 return post
         except Exception as e:
             print("FxTwitter verisi alınamadı:", type(e).__name__, getattr(e, "code", ""))
+    code = re.search(r"/p/([\w-]+)", u.path)
+    if code and pinterest.allowed(link, ("instagram.com",)):
+        try:
+            post = instagram_post(code.group(1))
+            # tek video ise yt-dlp yolu kalsın (kalite / ses seçimi)
+            if len(post["items"]) > 1 or any(i["type"] == "photo" for i in post["items"]):
+                return post
+        except Exception as e:
+            print("Instagram gömme verisi alınamadı:", type(e).__name__, flush=True)
+    if pinterest.allowed(link, pinterest.PAGES):
+        try:
+            items = pin_carousel(pinterest.fetch(link, pinterest.PAGES).decode("utf-8", "ignore"))
+            if len(items) > 1:
+                return {"author": "Pinterest", "title": "", "items": items}
+        except Exception as e:
+            print("Pinterest galerisi okunamadı:", type(e).__name__, flush=True)
     # yalnız video olan gönderiler ve diğer siteler: yt-dlp (kalite / ses seçimi korunur)
     try:
         with yt_dlp.YoutubeDL({"quiet": True, "noplaylist": True, "no_warnings": True}) as ydl:
