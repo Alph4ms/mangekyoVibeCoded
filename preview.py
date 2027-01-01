@@ -4,9 +4,12 @@ from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import yt_dlp
+from yt_dlp.extractor.tiktok import TikTokIE
+from yt_dlp.networking import HEADRequest
 import pinterest
 
-MEDIA = ("twimg.com", "pinimg.com", "cdninstagram.com", "fbcdn.net")
+MEDIA = ("twimg.com", "pinimg.com", "cdninstagram.com", "fbcdn.net",
+         "tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com")
 
 
 def open_media(url: str):
@@ -173,6 +176,40 @@ def pin_carousel(page: str) -> list:
     return items
 
 
+def tiktok_photos(data: dict) -> list:
+    items = []
+    for image in (data.get("imagePost") or {}).get("images") or []:
+        urls = (image.get("imageURL") or {}).get("urlList") or []
+        if urls:
+            items.append({"type": "photo", "thumb": urls[0], "url": urls[0], "ext": "jpg", "proxy": True})
+    return items
+
+
+def tiktok_post(link: str):
+    """Kaydırmalı fotoğraf gönderisi; video gönderilerinde None döner."""
+    with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True}) as ydl:
+        if not re.search(r"/(video|photo)/\d+", urlparse(link).path):
+            # vm./vt./t/ kısa bağlantıları: gerçek adresi bul
+            request = HEADRequest(link, headers={"User-Agent": "facebookexternalhit/1.1"})
+            link = ydl.urlopen(request).url
+        found = re.search(r"/(?:video|photo)/(\d+)", urlparse(link).path)
+        if not found or not pinterest.allowed(link, ("tiktok.com",)):
+            return None
+        pid = found.group(1)
+        # yt-dlp /photo/ adresini tanımıyor; aynı veri /video/ adresinden okunuyor.
+        # Dahili bir yt-dlp metodu: yt-dlp güncellemesinde bozulursa ilk buraya bak.
+        ie = TikTokIE(ydl)
+        data, status = ie._extract_web_data_and_status(f"https://www.tiktok.com/@_/video/{pid}", pid)
+    items = tiktok_photos(data or {})
+    if not items:
+        if "/photo/" in link:
+            raise ValueError(f"fotoğraflar alınamadı (durum {status})")
+        return None
+    author = (data.get("author") or {}).get("uniqueId")
+    return {"author": "@" + author if author else "TikTok",
+            "title": (data.get("desc") or "")[:120], "items": items}
+
+
 def build(link: str) -> dict:
     u = urlparse(link)
     host = (u.hostname or "").lower()
@@ -193,6 +230,13 @@ def build(link: str) -> dict:
                 return post
         except Exception as e:
             print("Instagram gömme verisi alınamadı:", type(e).__name__, flush=True)
+    if pinterest.allowed(link, ("tiktok.com",)):
+        try:
+            post = tiktok_post(link)
+            if post:
+                return post
+        except Exception as e:
+            print("TikTok fotoğrafları okunamadı:", type(e).__name__, flush=True)
     if pinterest.allowed(link, pinterest.PAGES):
         try:
             # Pinterest aynı pin için bazen galeri verisi olmayan sayfa verebiliyor
