@@ -195,7 +195,13 @@ def build(link: str) -> dict:
             print("Instagram gömme verisi alınamadı:", type(e).__name__, flush=True)
     if pinterest.allowed(link, pinterest.PAGES):
         try:
-            items = pin_carousel(pinterest.fetch(link, pinterest.PAGES).decode("utf-8", "ignore"))
+            # Pinterest aynı pin için bazen galeri verisi olmayan sayfa verebiliyor
+            for attempt in range(1, 4):
+                items = pin_carousel(pinterest.fetch(link, pinterest.PAGES).decode("utf-8", "ignore"))
+                print(f"Pinterest galeri denemesi {attempt}: {len(items)} görsel", flush=True)
+                if items:
+                    break
+                time.sleep(1)
             if len(items) > 1:
                 return {"author": "Pinterest", "title": "", "items": items}
         except Exception as e:
